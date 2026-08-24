@@ -75,8 +75,26 @@ public final class DownloadTask: @unchecked Sendable {
         _sessionTask = sessionTask
         _cancelToken = cancelToken
     }
-    
+
     init() { }
+
+    /// Internal initializer used for non-network sources backed by an
+    /// ``ImageDataProvider``. The returned task carries the `Task` that drives the
+    /// provider load; calling ``cancel()`` cancels that `Task`.
+    init(providerTask: Task<Void, Never>) {
+        _providerTask = providerTask
+    }
+
+    private var _linkedTask: DownloadTask? = nil
+
+    private var _providerTask: Task<Void, Never>? = nil
+
+    /// The Swift concurrency `Task` driving an ``ImageDataProvider`` load, if this
+    /// `DownloadTask` represents a provider-backed load.
+    var providerTask: Task<Void, Never>? {
+        get { propertyQueue.sync { _providerTask ?? _linkedTask?.providerTask } }
+        set { propertyQueue.sync { _providerTask = newValue } }
+    }
 
     private var _sessionTask: SessionDataTask? = nil
     
@@ -87,7 +105,7 @@ public final class DownloadTask: @unchecked Sendable {
     /// When you call ``DownloadTask/cancel()``, this ``SessionDataTask`` and its cancellation token will be passed
     /// along. You can use them to identify the cancelled task.
     public private(set) var sessionTask: SessionDataTask? {
-        get { propertyQueue.sync { _sessionTask } }
+        get { propertyQueue.sync { _sessionTask ?? _linkedTask?.sessionTask } }
         set { propertyQueue.sync { _sessionTask = newValue } }
     }
 
@@ -98,7 +116,7 @@ public final class DownloadTask: @unchecked Sendable {
     /// This is solely for identifying the task when it is cancelled. To cancel a ``DownloadTask``, call
     ///  ``DownloadTask/cancelToken``.
     public private(set) var cancelToken: SessionDataTask.CancelToken? {
-        get { propertyQueue.sync { _cancelToken } }
+        get { propertyQueue.sync { _cancelToken ?? _linkedTask?.cancelToken } }
         set { propertyQueue.sync { _cancelToken = newValue } }
     }
 
@@ -119,45 +137,71 @@ public final class DownloadTask: @unchecked Sendable {
     /// ``ImageDownloader/cancel(url:)``. If you need to cancel all downloading tasks of an ``ImageDownloader``, 
     /// use ``ImageDownloader/cancelAll()``.
     public func cancel() {
+        if let providerTask {
+            providerTask.cancel()
+            return
+        }
         guard let sessionTask, let cancelToken else { return }
         sessionTask.cancel(token: cancelToken)
     }
     
     public var isInitialized: Bool {
         propertyQueue.sync {
-            _sessionTask != nil && _cancelToken != nil
+            (_sessionTask != nil && _cancelToken != nil) ||
+            _providerTask != nil ||
+            (_linkedTask?.isInitialized ?? false)
         }
     }
     
     func linkToTask(_ task: DownloadTask) {
-        self.sessionTask = task.sessionTask
-        self.cancelToken = task.cancelToken
+        propertyQueue.sync {
+            _linkedTask = task
+        }
     }
 }
 
-actor CancellationDownloadTask {
-    var task: DownloadTask?
+final class CancellationDownloadTask: @unchecked Sendable {
+    private let lock = NSLock()
+    private var task: DownloadTask?
+    private var isCancelled = false
+
     func setTask(_ task: DownloadTask?) {
+        guard let task else { return }
+
+        lock.lock()
         self.task = task
+        let shouldCancel = isCancelled
+        lock.unlock()
+
+        if shouldCancel { task.cancel() }
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        let task = task
+        lock.unlock()
+
+        task?.cancel()
     }
 }
 
 extension DownloadTask {
     enum WrappedTask {
         case download(DownloadTask)
-        case dataProviding
+        case dataProviding(DownloadTask?)
 
         func cancel() {
             switch self {
             case .download(let task): task.cancel()
-            case .dataProviding: break
+            case .dataProviding(let task): task?.cancel()
             }
         }
 
         var value: DownloadTask? {
             switch self {
             case .download(let task): return task
-            case .dataProviding: return nil
+            case .dataProviding(let task): return task
             }
         }
     }
@@ -288,17 +332,8 @@ open class ImageDownloader: @unchecked Sendable {
         sessionDelegate.onResponseReceived.delegate(on: self) { (self, response) in
             await (self.delegate ?? self).imageDownloader(self, didReceive: response)
         }
-        sessionDelegate.onDownloadingFinished.delegate(on: self) { (self, value) in
-            let (url, result) = value
-            do {
-                let value = try result.get()
-                self.delegate?.imageDownloader(self, didFinishDownloadingImageForURL: url, with: value, error: nil)
-            } catch {
-                self.delegate?.imageDownloader(self, didFinishDownloadingImageForURL: url, with: nil, error: error)
-            }
-        }
         sessionDelegate.onDidDownloadData.delegate(on: self) { (self, task) in
-            (self.delegate ?? self).imageDownloader(self, didDownload: task.mutableData, with: task)
+            (self.delegate ?? self).imageDownloader(self, didDownload: task.sharedData, with: task)
         }
     }
 
@@ -382,8 +417,10 @@ open class ImageDownloader: @unchecked Sendable {
 
         // Ready to start download. Add it to session task manager (`sessionHandler`)
         let downloadTask: DownloadTask
-        if let existingTask = sessionDelegate.task(for: context.url) {
-            downloadTask = sessionDelegate.append(existingTask, callback: callback)
+        if let existingTask = sessionDelegate.task(for: context.url),
+           let existingDownloadTask = sessionDelegate.append(existingTask, callback: callback)
+        {
+            downloadTask = existingDownloadTask
         } else {
             let sessionDataTask = session.dataTask(with: context.request)
             sessionDataTask.priority = context.options.downloadPriority
@@ -593,15 +630,11 @@ extension ImageDownloader {
                 if Task.isCancelled {
                     downloadTask.cancel()
                 } else {
-                    Task {
-                        await task.setTask(downloadTask)
-                    }
+                    task.setTask(downloadTask)
                 }
             }
         } onCancel: {
-            Task {
-                await task.task?.cancel()
-            }
+            task.cancel()
         }
     }
     

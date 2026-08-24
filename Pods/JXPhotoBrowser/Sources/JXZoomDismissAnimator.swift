@@ -31,6 +31,8 @@ open class JXZoomDismissAnimator: NSObject, UIViewControllerAnimatedTransitionin
         guard let srcCell = fromVC.visibleCell(),
               let srcIV = srcCell.transitionImageView, srcIV.bounds.size != .zero,
               let thumbnailView = fromVC.delegate?.photoBrowser(fromVC, thumbnailViewAt: pageIndex) else {
+            // 降级为淡出前先恢复列表缩略图显示，避免淡出完成后缩略图永久隐藏
+            fromVC.delegate?.photoBrowser(fromVC, setThumbnailHidden: false, at: pageIndex)
             animateFadeOut(view: fromView, duration: duration, ctx: ctx)
             return
         }
@@ -48,8 +50,10 @@ open class JXZoomDismissAnimator: NSObject, UIViewControllerAnimatedTransitionin
         let endFrame = thumbnailView.convert(thumbnailView.bounds, to: container)
         
         // 隐藏真实视图，避免重影
+        // 缩略图显隐统一走 delegate 通道（setThumbnailHidden），不直接操作视图；
+        // 浏览期间缩略图理应已隐藏，此处再设一次以覆盖列表 Cell 复用导致隐藏状态丢失的情况
         srcIV.isHidden = true
-        thumbnailView.isHidden = true
+        fromVC.delegate?.photoBrowser(fromVC, setThumbnailHidden: true, at: pageIndex)
         
         zoomIV.frame = startFrame
         container.addSubview(zoomIV)
@@ -58,11 +62,19 @@ open class JXZoomDismissAnimator: NSObject, UIViewControllerAnimatedTransitionin
             zoomIV.frame = endFrame
             fromView.alpha = 0
         }) { _ in
-            thumbnailView.isHidden = false
-            fromVC.delegate?.photoBrowser(fromVC, setThumbnailHidden: false, at: pageIndex)
+            let completed = !ctx.transitionWasCancelled
             zoomIV.removeFromSuperview()
-            fromView.removeFromSuperview()
-            ctx.completeTransition(true)
+            if completed {
+                fromVC.delegate?.photoBrowser(fromVC, setThumbnailHidden: false, at: pageIndex)
+                fromView.removeFromSuperview()
+                fromView.alpha = 1
+                srcIV.isHidden = false
+            } else {
+                srcIV.isHidden = false
+                fromView.alpha = 1
+                fromVC.delegate?.photoBrowser(fromVC, setThumbnailHidden: true, at: pageIndex)
+            }
+            ctx.completeTransition(completed)
         }
     }
     
@@ -79,6 +91,7 @@ open class JXZoomDismissAnimator: NSObject, UIViewControllerAnimatedTransitionin
                 ctx.completeTransition(false)
             } else {
                 view.removeFromSuperview()
+                view.alpha = 1
                 ctx.completeTransition(true)
             }
         }

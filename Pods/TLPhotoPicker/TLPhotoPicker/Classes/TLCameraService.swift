@@ -21,6 +21,7 @@ class TLCameraService: NSObject {
     // MARK: - Callbacks
     var handleNoCameraPermissions: (() -> Void)?
     var didCaptureAsset: ((TLPHAsset) -> Void)?
+    var didCaptureMediaURL: ((URL) -> Void)?
     weak var logDelegate: TLPhotosPickerLogDelegate?
 
     // MARK: - Configuration
@@ -104,6 +105,11 @@ class TLCameraService: NSObject {
         picker.cameraDevice = configure.defaultToFrontFacingCamera ? .front : .rear
         picker.mediaTypes = mediaTypes
         picker.allowsEditing = false
+        if didCaptureMediaURL != nil {
+            if #available(iOS 11.0, *) {
+                picker.imageExportPreset = .compatible
+            }
+        }
         picker.delegate = self
 
         // iPad split view support
@@ -182,7 +188,48 @@ extension TLCameraService: UIImagePickerControllerDelegate, UINavigationControll
         picker.dismiss(animated: true, completion: nil)
     }
 
-    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey : Any]) {
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        if let bypass = didCaptureMediaURL {
+            bypassCapturedMedia(picker: picker, info: info, bypass: bypass)
+        } else {
+            saveCapturedMediaToLibrary(picker: picker, info: info)
+        }
+    }
+
+    private func bypassCapturedMedia(picker: UIImagePickerController,
+                                     info: [UIImagePickerController.InfoKey: Any],
+                                     bypass: @escaping (URL) -> Void) {
+        let tempDir = FileManager.default.temporaryDirectory
+        var capturedURL: URL?
+        if let videoURL = info[.mediaURL] as? URL {
+            let destURL = tempDir.appendingPathComponent(UUID().uuidString + ".mov")
+            do { try FileManager.default.copyItem(at: videoURL, to: destURL); capturedURL = destURL } catch {}
+        } else if let imageURL = info[.imageURL] as? URL {
+            let ext = imageURL.pathExtension.isEmpty ? "jpg" : imageURL.pathExtension
+            let destURL = tempDir.appendingPathComponent(UUID().uuidString + "." + ext)
+            do { try FileManager.default.copyItem(at: imageURL, to: destURL); capturedURL = destURL } catch {}
+        } else if let image = info[.originalImage] as? UIImage,
+                  let data = image.jpegData(compressionQuality: 1.0) {
+            let destURL = tempDir.appendingPathComponent(UUID().uuidString + ".jpg")
+            do { try data.write(to: destURL); capturedURL = destURL } catch {}
+        }
+        guard let capturedURL = capturedURL else {
+            picker.dismiss(animated: true, completion: nil)
+            return
+        }
+        picker.dismiss(animated: true) { [weak self] in
+            let hostVC = self?.presentingViewController as? TLPhotosPickerViewController
+            self?.presentingViewController?.dismiss(animated: true) {
+                hostVC?.delegate?.dismissComplete()
+                hostVC?.dismissCompletion?()
+                bypass(capturedURL)
+            }
+        }
+    }
+
+    private func saveCapturedMediaToLibrary(picker: UIImagePickerController,
+                                            info: [UIImagePickerController.InfoKey: Any]) {
+        picker.dismiss(animated: true, completion: nil)
         if let image = info[.originalImage] as? UIImage {
             saveCapturedAsset(image: image)
         } else if let mediaType = info[.mediaType] as? String {
@@ -192,12 +239,9 @@ extension TLCameraService: UIImagePickerControllerDelegate, UINavigationControll
             } else {
                 isMovieType = mediaType == "public.movie"
             }
-
             if isMovieType, let videoURL = info[.mediaURL] as? URL {
                 saveCapturedAsset(videoURL: videoURL)
             }
         }
-
-        picker.dismiss(animated: true, completion: nil)
     }
 }

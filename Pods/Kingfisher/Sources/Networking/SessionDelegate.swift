@@ -48,7 +48,6 @@ open class SessionDelegate: NSObject, @unchecked Sendable {
 
     let onValidStatusCode = Delegate<Int, Bool>()
     let onResponseReceived = Delegate<URLResponse, URLSession.ResponseDisposition>()
-    let onDownloadingFinished = Delegate<(URL, Result<URLResponse, KingfisherError>), Void>()
     let onDidDownloadData = Delegate<SessionDataTask, Data?>()
 
     let onReceiveSessionChallenge = Delegate<SessionChallengeFunc, (URLSession.AuthChallengeDisposition, URLCredential?)>()
@@ -79,7 +78,7 @@ open class SessionDelegate: NSObject, @unchecked Sendable {
                 self.remove(task)
             }
         }
-        let token = task.addCallback(callback)
+        let token = task.addCallback(callback)!
         tasks[url] = task
         return DownloadTask(sessionTask: task, cancelToken: token)
     }
@@ -92,9 +91,9 @@ open class SessionDelegate: NSObject, @unchecked Sendable {
 
     func append(
         _ task: SessionDataTask,
-        callback: SessionDataTask.TaskCallback) -> DownloadTask
+        callback: SessionDataTask.TaskCallback) -> DownloadTask?
     {
-        let token = task.addCallback(callback)
+        guard let token = task.addCallback(callback) else { return nil }
         return DownloadTask(sessionTask: task, cancelToken: token)
     }
 
@@ -106,7 +105,9 @@ open class SessionDelegate: NSObject, @unchecked Sendable {
             return
         }
         task.removeAllCallbacks()
-        tasks[url] = nil
+        if tasks[url] === task {
+            tasks[url] = nil
+        }
     }
 
     private func task(for task: URLSessionTask) -> SessionDataTask? {
@@ -197,18 +198,6 @@ extension SessionDelegate: URLSessionDataDelegate {
     open func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         guard let sessionTask = self.task(for: task) else { return }
 
-        if let url = sessionTask.originalURL {
-            let result: Result<URLResponse, KingfisherError>
-            if let error = error {
-                result = .failure(KingfisherError.responseError(reason: .URLSessionError(error: error)))
-            } else if let response = task.response {
-                result = .success(response)
-            } else {
-                result = .failure(KingfisherError.responseError(reason: .noURLResponse(task: sessionTask)))
-            }
-            onDownloadingFinished.call((url, result))
-        }
-
         let result: Result<(Data, URLResponse?), KingfisherError>
         if let error = error {
             result = .failure(KingfisherError.responseError(reason: .URLSessionError(error: error)))
@@ -272,7 +261,7 @@ extension SessionDelegate: URLSessionDataDelegate {
         guard let sessionTask = self.task(for: task) else {
             return
         }
-        let callbacks = sessionTask.removeAllCallbacks()
+        let callbacks = sessionTask.completeAndRemoveAllCallbacks()
         sessionTask.onTaskDone.call((result, callbacks))
         remove(sessionTask)
     }

@@ -45,6 +45,23 @@ public class SessionDataTask: @unchecked Sendable {
     public var mutableData: Data {
         lock.lock()
         defer { lock.unlock() }
+        return Data(_mutableData)
+    }
+
+    var mutableDataCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return _mutableData.count
+    }
+
+    // Zero-copy access to the accumulated data for internal use. Unlike `mutableData`, this shares
+    // the storage of `_mutableData` through copy-on-write instead of allocating a full-size copy.
+    // That allocation can trap (`EXC_BREAKPOINT` in `__DataStorage`) on memory-constrained devices
+    // when the downloaded data is large (#2543). Sharing is safe: a later `didReceiveData` append
+    // copies on write and never mutates the storage a previously returned value sees.
+    var sharedData: Data {
+        lock.lock()
+        defer { lock.unlock() }
         return _mutableData
     }
 
@@ -59,6 +76,7 @@ public class SessionDataTask: @unchecked Sendable {
     public let task: URLSessionDataTask
     
     private var callbacksStore = [CancelToken: TaskCallback]()
+    private var completed = false
 
     var callbacks: [SessionDataTask.TaskCallback] {
         lock.lock()
@@ -80,7 +98,13 @@ public class SessionDataTask: @unchecked Sendable {
     let onTaskDone = Delegate<(Result<(Data, URLResponse?), KingfisherError>, [TaskCallback]), Void>()
     let onCallbackCancelled = Delegate<(CancelToken, TaskCallback), Void>()
 
-    var started = false
+    private var _started = false
+    var started: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return _started
+    }
+
     var containsCallbacks: Bool {
         // We should be able to use `task.state != .running` to check it.
         // However, in some rare cases, cancelling the task does not change
@@ -96,9 +120,11 @@ public class SessionDataTask: @unchecked Sendable {
         _mutableData = Data()
     }
 
-    func addCallback(_ callback: TaskCallback) -> CancelToken {
+    func addCallback(_ callback: TaskCallback) -> CancelToken? {
         lock.lock()
         defer { lock.unlock() }
+        guard !completed else { return nil }
+
         callbacksStore[currentToken] = callback
         defer { currentToken += 1 }
         return currentToken
@@ -123,9 +149,25 @@ public class SessionDataTask: @unchecked Sendable {
         return Array(callbacks)
     }
 
+    @discardableResult
+    func completeAndRemoveAllCallbacks() -> [TaskCallback] {
+        lock.lock()
+        defer { lock.unlock() }
+        completed = true
+        let callbacks = callbacksStore.values
+        callbacksStore.removeAll()
+        return Array(callbacks)
+    }
+
     func resume() {
-        guard !started else { return }
-        started = true
+        // Atomic check-and-set; `task.resume()` is called outside the lock.
+        lock.lock()
+        guard !_started else {
+            lock.unlock()
+            return
+        }
+        _started = true
+        lock.unlock()
         task.resume()
     }
 
@@ -137,7 +179,13 @@ public class SessionDataTask: @unchecked Sendable {
     }
 
     func forceCancel() {
-        for token in callbacksStore.keys {
+        // Snapshot the tokens under the lock, then cancel outside of it: `forceCancel` can run on
+        // any thread while `callbacksStore` is being mutated, and `cancel(token:)` re-acquires the
+        // non-recurrent lock.
+        lock.lock()
+        let tokens = Array(callbacksStore.keys)
+        lock.unlock()
+        for token in tokens {
             cancel(token: token)
         }
     }

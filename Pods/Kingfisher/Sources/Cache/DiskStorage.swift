@@ -64,6 +64,8 @@ public enum DiskStorage {
 
         // A shortcut (which contains false-positive) to improve matching performance.
         var maybeCached : Set<String>?
+        var maybeCachedSetupCompleted = false
+        var maybeCachedFilesStoredDuringSetup = Set<String>()
         let maybeCachedCheckingQueue = DispatchQueue(label: "com.onevcat.Kingfisher.maybeCachedCheckingQueue")
 
         // `false` if the storage initialized with an error.
@@ -77,10 +79,11 @@ public enum DiskStorage {
         public convenience init(config: Config) throws {
             self.init(noThrowConfig: config, creatingDirectory: false)
             try prepareDirectory()
+            setupCacheChecking()
         }
 
-        // If `creatingDirectory` is `false`, the directory preparation will be skipped.
-        // We need to call `prepareDirectory` manually after this returns.
+        // If `creatingDirectory` is `false`, directory preparation and cache checking will be skipped.
+        // We need to call `prepareDirectory` and then `setupCacheChecking` manually after this returns.
         init(noThrowConfig config: Config, creatingDirectory: Bool) {
             var config = config
 
@@ -92,10 +95,10 @@ public enum DiskStorage {
             _config = config
 
             metaChangingQueue = DispatchQueue(label: creation.cacheName)
-            setupCacheChecking()
 
             if creatingDirectory {
                 try? prepareDirectory()
+                setupCacheChecking()
             }
         }
 
@@ -105,13 +108,17 @@ public enum DiskStorage {
                     let allFiles = try self.config.fileManager.contentsOfDirectory(atPath: self.directoryURL.path)
                     let maybeCached = Set(allFiles)
                     self.maybeCachedCheckingQueue.async {
-                        self.maybeCached = maybeCached
+                        self.maybeCached = maybeCached.union(self.maybeCachedFilesStoredDuringSetup)
+                        self.maybeCachedFilesStoredDuringSetup.removeAll()
+                        self.maybeCachedSetupCompleted = true
                     }
                 } catch {
                     self.maybeCachedCheckingQueue.async {
                         // Just disable the functionality if we fail to initialize it properly. This will just revert to
                         // the behavior which is to check file existence on disk directly.
                         self.maybeCached = nil
+                        self.maybeCachedFilesStoredDuringSetup.removeAll()
+                        self.maybeCachedSetupCompleted = true
                     }
                 }
             }
@@ -209,8 +216,11 @@ public enum DiskStorage {
                 )
             }
 
-            maybeCachedCheckingQueue.async {
-                self.maybeCached?.insert(fileURL.lastPathComponent)
+            maybeCachedCheckingQueue.sync {
+                if !maybeCachedSetupCompleted {
+                    maybeCachedFilesStoredDuringSetup.insert(fileURL.lastPathComponent)
+                }
+                maybeCached?.insert(fileURL.lastPathComponent)
             }
         }
 
@@ -247,17 +257,12 @@ public enum DiskStorage {
                 throw KingfisherError.cacheError(reason: .diskStorageIsNotReady(cacheURL: directoryURL))
             }
 
-            let fileManager = config.fileManager
             let fileURL = cacheFileURL(forKey: key, forcedExtension: forcedExtension)
-            let filePath = fileURL.path
 
             let fileMaybeCached = maybeCachedCheckingQueue.sync {
-                return maybeCached?.contains(fileURL.lastPathComponent) ?? true
+                return !maybeCachedSetupCompleted || (maybeCached?.contains(fileURL.lastPathComponent) ?? true)
             }
             guard fileMaybeCached else {
-                return nil
-            }
-            guard fileManager.fileExists(atPath: filePath) else {
                 return nil
             }
 
@@ -266,6 +271,17 @@ public enum DiskStorage {
                 let resourceKeys: Set<URLResourceKey> = [.contentModificationDateKey, .creationDateKey]
                 meta = try FileMeta(fileURL: fileURL, resourceKeys: resourceKeys)
             } catch {
+                // A missing file is already reported by the resource values reading, so a separate `fileExists`
+                // check before it is not needed. This runs on the caller thread when probing cache existence, so
+                // it should touch the disk as few times as possible.
+                if error.isFileMissing {
+                    return nil
+                }
+                // Other metadata failures keep the original semantics: a file that cannot be confirmed on disk
+                // is a cache miss, while an existing file with unreadable metadata is an error.
+                guard config.fileManager.fileExists(atPath: fileURL.path) else {
+                    return nil
+                }
                 throw KingfisherError.cacheError(
                     reason: .invalidURLResource(error: error, key: key, url: fileURL))
             }
@@ -665,6 +681,14 @@ extension DiskStorage {
 }
 
 fileprivate extension Error {
+    // `URL.resourceValues(forKeys:)` reports a nonexistent file (or a missing intermediate directory in its
+    // path) as `NSFileReadNoSuchFileError`. Treating it as a normal cache miss allows the disk lookup to skip
+    // a dedicated `fileExists` disk touch on the hot path.
+    var isFileMissing: Bool {
+        let nsError = self as NSError
+        return nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError
+    }
+
     var isFolderMissing: Bool {
         let nsError = self as NSError
         guard nsError.domain == NSCocoaErrorDomain, nsError.code == 4 else {
