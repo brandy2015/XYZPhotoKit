@@ -16,11 +16,13 @@ Pod::Spec.new do |s|
   #
 
   s.name         = "XYZPhotoKit"
-  s.version      = "4.1.0"
-  s.summary      = "持续升级"
+  s.version      = "4.1.1"
+  s.summary      = "UIKit photo picking, preview, asset and album utilities."
 
   s.description  = <<-DESC
-                    简洁调用一些方法
+                    XYZPhotoKit provides reusable UIKit helpers for selecting photos and videos,
+                    previewing local and remote images, converting PhotoKit assets, reading EXIF
+                    dates, and saving media to the system photo library.
 
                    DESC
 
@@ -28,16 +30,15 @@ Pod::Spec.new do |s|
   
   # s.screenshots  = "www.example.com/screenshots_1.gif", "www.example.com/screenshots_2.gif"
 
-  s.license      = "MIT"
+  s.license      = { :type => "MIT", :file => "LICENSE" }
 
   s.swift_version = '5.3'
   s.pod_target_xcconfig = { 'SWIFT_VERSION' => '5.3' }
   s.ios.deployment_target = '13.0'
   # s.license      = { :type => "MIT", :file => "FILE_LICENSE" }
-  s.author             = { "Brandy" => "" }
-  s.authors            = { "Brandy" => "zhangqianbrandy2012@gmail.com" }
+  s.author       = { "Brandy" => "zhangqianbrandy2012@gmail.com" }
   s.platform     = :ios, "13.0"
-  s.source       = { :git => "https://github.com/brandy2015/XYZPhotoKit.git", :tag => "4.1.0"}
+  s.source       = { :git => "https://github.com/brandy2015/XYZPhotoKit.git", :tag => "4.1.1" }
   s.source_files = "XYZPhotoKit/Source/*"
   
   

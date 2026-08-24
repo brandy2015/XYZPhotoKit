@@ -6,7 +6,7 @@
 
 `XYZPhotoKit` 是面向 UIKit 项目的图片与视频工具库，封装了系统相册选择、拍照入口、图片浏览、远程图片加载、资源转换和相册文件处理等常用能力。
 
-当前版本：`4.1.0`
+当前版本：`4.1.1`
 
 ## 功能
 
@@ -26,7 +26,7 @@
 - Swift 5
 - UIKit
 - CocoaPods
-- 建议使用最新版 Xcode；`4.1.0` 已通过 Release 模式的 CocoaPods 远程校验
+- 建议使用最新版 Xcode；`4.1.1` 已通过 Release 模式的 CocoaPods 远程校验
 
 ## 安装
 
@@ -184,7 +184,7 @@ JXPhotoBrowserViewController.openPhotoBrowser(
 )
 ```
 
-`4.1.0` 使用 `JXPhotoBrowser 4.1`，并保留了 XYZPhotoKit 原有的图片浏览调用方式。
+`4.1.1` 使用 `JXPhotoBrowser 4.1`，并保留了 XYZPhotoKit 原有的图片浏览调用方式。
 
 ## 处理选择结果
 
