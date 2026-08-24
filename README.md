@@ -72,6 +72,7 @@ pod update XYZPhotoKit
 import UIKit
 import XYZPhotoKit
 import TLPhotoPicker
+import JXPhotoBrowser
 ```
 
 `TLPhotoPicker` 用于接收选择结果中的 `TLPHAsset` 类型。
@@ -123,15 +124,15 @@ PickVideoToUpLoad(delegate: self, MaxCount: 1)
 
 | API | 用途 |
 | --- | --- |
-| `pickerButtonTap(delegate:VC:)` | 选择单张图片 |
-| `添加背景图片Picker(delegate:VC:)` | 选择背景图片 |
-| `弹出PhotoPickerToPickLogo(delegate:VC:)` | 选择 Logo |
-| `PickGIFToGenerate(delegate:VC:)` | 选择 GIF |
-| `PickGIFToVideo(delegate:VC:)` | 选择用于转视频的 GIF |
-| `PickVideoToGIF(delegate:VC:)` | 选择用于转 GIF 的视频 |
-| `PickVideoToLivePhoto(delegate:VC:)` | 选择用于生成 Live Photo 的视频 |
-| `PickLivephotoToGIF(delegate:VC:)` | 选择用于转 GIF 的 Live Photo |
-| `PickLivePhotoToVideo(delegate:VC:选中的是什么按钮:)` | 选择用于转视频的 Live Photo |
+| `pickerButtonTap(delegate:numberOfColumn:doneTitle:VC:)` | 选择单张图片 |
+| `添加背景图片Picker(delegate:numberOfColumn:doneTitle:VC:)` | 选择背景图片 |
+| `弹出PhotoPickerToPickLogo(delegate:numberOfColumn:doneTitle:VC:)` | 选择 Logo |
+| `PickGIFToGenerate(delegate:numberOfColumn:doneTitle:VC:)` | 选择 GIF |
+| `PickGIFToVideo(delegate:numberOfColumn:doneTitle:VC:)` | 选择用于转视频的 GIF |
+| `PickVideoToGIF(delegate:numberOfColumn:doneTitle:VC:)` | 选择用于转 GIF 的视频 |
+| `PickVideoToLivePhoto(delegate:numberOfColumn:doneTitle:VC:)` | 选择用于生成 Live Photo 的视频 |
+| `PickLivephotoToGIF(delegate:numberOfColumn:doneTitle:VC:)` | 选择用于转 GIF 的 Live Photo |
+| `PickLivePhotoToVideo(delegate:numberOfColumn:doneTitle:VC:选中的是什么按钮:)` | 选择用于转视频的 Live Photo |
 
 示例：
 
