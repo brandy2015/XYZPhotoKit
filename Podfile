@@ -7,7 +7,7 @@ target 'XYZPhotoKit' do
   use_frameworks!
 	  
 	pod 'TLPhotoPicker'
-	pod 'JXPhotoBrowser'        #点按照片后左右浏览
+	pod 'JXPhotoBrowser', '~> 4.1' #点按照片后左右浏览
  	pod 'XYZPathKit'  # 自己的文件路径管理
 	pod 'Kingfisher'
 end

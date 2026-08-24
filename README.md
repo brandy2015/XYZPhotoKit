@@ -16,3 +16,11 @@ Easy way in Swift
 * ARC
 
 Swift 5.3
+
+## CocoaPods
+
+```ruby
+pod 'XYZPhotoKit', '~> 4.1'
+```
+
+Version 4.1.0 uses JXPhotoBrowser 4.1 and keeps the existing image preview APIs compatible.
