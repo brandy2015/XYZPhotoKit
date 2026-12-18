@@ -280,3 +280,7 @@ pod update XYZPhotoKit
 ## License
 
 XYZPhotoKit 使用 MIT License，详情见 [LICENSE](LICENSE)。
+
+### Swift Package Manager (iOS 18+)
+
+Add `https://github.com/brandy2015/XYZPhotoKit.git` using branch `spm-ios18` and select XYZPhotoKit. Requires iOS 18+ and Swift 6 language mode. UI entry points are main-actor isolated. Remove duplicate CocoaPods copies of XYZPhotoKit, XYZPathKit, XYZTimeKit and shared third-party dependencies when migrating. Simulator compilation verified; camera, photo permissions and XIB runtime behavior require device testing.

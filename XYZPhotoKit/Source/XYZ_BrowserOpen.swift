@@ -53,7 +53,7 @@ public extension UIImageView{
 }
  
 public typealias URLArray = [URL]
-public extension URLArray{
+@MainActor public extension URLArray{
     func XYZ_BrowserOpen(With Index:Int = 0) {
         let browser = JXPhotoBrowserViewController()
         browser.numberOfItems = { self.count}
@@ -64,13 +64,11 @@ public extension URLArray{
 //            browserCell?.imageView.kf.setImage(with:  self[indexPath.item])
             
             // 确保 UI 相关操作在主线程上进行
-                      DispatchQueue.main.async {
                           // 设置图片加载指示器
                           browserCell?.imageView.kf.indicatorType = .activity
                           
                           // 加载图片
                           browserCell?.imageView.kf.setImage(with: self[indexPath.item])
-                      }
             
             browserCell?.index = context.index
             browserCell?.longPressedAction = { cell, _ in
@@ -101,7 +99,7 @@ public extension URLArray{
 }
 
 public typealias UIImageArray = [UIImage]
-public extension UIImageArray{
+@MainActor public extension UIImageArray{
     func XYZ_BrowserOpen(With Index:Int = 0) {
         let browser = JXPhotoBrowserViewController()
         browser.numberOfItems = { self.count  }

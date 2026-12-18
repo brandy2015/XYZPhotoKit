@@ -11,8 +11,8 @@ import TLPhotoPicker
 import Photos
 
 
-public var XYZTLPhotoPicker = XYZTLPhotoPickerObject()
-public class XYZTLPhotoPickerObject {
+@MainActor public var XYZTLPhotoPicker = XYZTLPhotoPickerObject()
+@MainActor public class XYZTLPhotoPickerObject {
 }
 
 public enum SelectWhichOne:String{

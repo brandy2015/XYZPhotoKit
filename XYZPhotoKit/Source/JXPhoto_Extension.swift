@@ -40,7 +40,7 @@ private final class JXPhotoBrowserLegacyDelegate: NSObject, JXPhotoBrowserDelega
     }
 }
 
-private enum JXPhotoBrowserLegacyAssociatedKey {
+@MainActor private enum JXPhotoBrowserLegacyAssociatedKey {
     static var delegate: UInt8 = 0
     static var index: UInt8 = 1
     static var longPressAction: UInt8 = 2
@@ -118,7 +118,7 @@ public extension JXZoomImageCell {
     }
 }
 
-private enum JXPhotoBrowserLegacyPresenter {
+@MainActor private enum JXPhotoBrowserLegacyPresenter {
     static func topViewController(base: UIViewController? = rootViewController()) -> UIViewController? {
         if let nav = base as? UINavigationController {
             return topViewController(base: nav.visibleViewController)

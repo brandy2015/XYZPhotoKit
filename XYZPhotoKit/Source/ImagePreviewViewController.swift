@@ -20,7 +20,11 @@ class ImagePreviewViewController: UIViewController {
     }
     
     init() {
+        #if SWIFT_PACKAGE
+        super.init(nibName: "ImagePreviewViewController", bundle: Bundle.module)
+        #else
         super.init(nibName: "ImagePreviewViewController", bundle: Bundle.main)
+        #endif
     }
     
     override func viewDidLoad() {
