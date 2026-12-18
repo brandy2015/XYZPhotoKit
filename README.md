@@ -1,8 +1,10 @@
 # XYZPhotoKit
 
-[![CocoaPods](https://img.shields.io/cocoapods/v/XYZPhotoKit.svg?style=flat)](https://cocoapods.org/pods/XYZPhotoKit)
-[![Platform](https://img.shields.io/cocoapods/p/XYZPhotoKit.svg?style=flat)](https://cocoapods.org/pods/XYZPhotoKit)
-[![License](https://img.shields.io/cocoapods/l/XYZPhotoKit.svg?style=flat)](LICENSE)
+## 当前维护方式 / Maintained distribution
+
+只维护 Swift Package Manager。Xcode → Add Package Dependencies，使用 `https://github.com/brandy2015/XYZPhotoKit.git`，选择 **Branch: `main`**，链接 `XYZPhotoKit`。最低 iOS/iPadOS 18，使用 Swift 6 语言模式。现有应用应提交 `Package.resolved`，并移除同一产品及共有依赖的 CocoaPods 链接，避免重复链接。
+
+SwiftPM is the only maintained distribution. Add the URL above using the `main` branch and select `XYZPhotoKit`. Existing CocoaPods releases and tags remain available but receive no new updates. Any CocoaPods instructions below are historical only. [Historical source](https://github.com/brandy2015/XYZPhotoKit/tree/eee2c961b228b2531002aa90befc3c091e5235c5) · [SwiftPM details](SPM_SUPPORT.md).
 
 `XYZPhotoKit` 是面向 UIKit 项目的图片与视频工具库，封装了系统相册选择、拍照入口、图片浏览、远程图片加载、资源转换和相册文件处理等常用能力。
 
@@ -283,18 +285,18 @@ XYZPhotoKit 使用 MIT License，详情见 [LICENSE](LICENSE)。
 
 ### Swift Package Manager (iOS 18+)
 
-Add `https://github.com/brandy2015/XYZPhotoKit.git` using branch `spm-ios18` and select XYZPhotoKit. Requires iOS 18+ and Swift 6 language mode. UI entry points are main-actor isolated. Remove duplicate CocoaPods copies of XYZPhotoKit, XYZPathKit, XYZTimeKit and shared third-party dependencies when migrating. Simulator compilation verified; camera, photo permissions and XIB runtime behavior require device testing.
+Add `https://github.com/brandy2015/XYZPhotoKit.git` using branch `main` and select XYZPhotoKit. Requires iOS 18+ and Swift 6 language mode. UI entry points are main-actor isolated. Remove duplicate CocoaPods copies of XYZPhotoKit, XYZPathKit, XYZTimeKit and shared third-party dependencies when migrating. Simulator compilation verified; camera, photo permissions and XIB runtime behavior require device testing.
 
 <!-- SPM-SUPPORT-BEGIN -->
 ## Swift Package Manager / SPM 支持
 
 - iOS / iPadOS 18.0+; Swift 6 language mode; Swift tools 6.0+.
 - Verified: Xcode 27.3, Swift 6.4.4, iOS 27.3 SDK, generic iOS Simulator build targeting iOS 18.0, including nine-package joint build on 2026-12-18.
-- Branch: `spm-ios18` (not a stable release tag).
-- Xcode: File > Add Package Dependencies > `https://github.com/brandy2015/XYZPhotoKit.git` > Branch `spm-ios18` > product `XYZPhotoKit`.
-- Swift package dependency: `.package(url: "https://github.com/brandy2015/XYZPhotoKit.git", branch: "spm-ios18")`.
+- Branch: `main` (not a stable release tag).
+- Xcode: File > Add Package Dependencies > `https://github.com/brandy2015/XYZPhotoKit.git` > Branch `main` > product `XYZPhotoKit`.
+- Swift package dependency: `.package(url: "https://github.com/brandy2015/XYZPhotoKit.git", branch: "main")`.
 - Target dependency: `.product(name: "XYZPhotoKit", package: "XYZPhotoKit")`.
 - Import: `import XYZPhotoKit`.
 - Do not link the CocoaPods copy of this package or its shared dependencies alongside SPM. Keep application Package.resolved under version control.
-- Actual device, iOS 18 runtime and CocoaPods regression tests are not yet verified. See [SPM support](SPM_SUPPORT.md).
+- The iOS 18 runtime and physical devices have not been verified. See [SPM support](SPM_SUPPORT.md).
 <!-- SPM-SUPPORT-END -->

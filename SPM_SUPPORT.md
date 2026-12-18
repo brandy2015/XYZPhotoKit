@@ -5,13 +5,13 @@
 
 - iOS / iPadOS 18.0+; Swift 6 language mode; Swift tools 6.0+.
 - Verified: Xcode 27.3, Swift 6.4.4, iOS 27.3 SDK, generic iOS Simulator build targeting iOS 18.0, including nine-package joint build on 2026-12-18.
-- Branch: `spm-ios18` (not a stable release tag).
-- Xcode: File > Add Package Dependencies > `https://github.com/brandy2015/XYZPhotoKit.git` > Branch `spm-ios18` > product `XYZPhotoKit`.
-- Swift package dependency: `.package(url: "https://github.com/brandy2015/XYZPhotoKit.git", branch: "spm-ios18")`.
+- Branch: `main` (not a stable release tag).
+- Xcode: File > Add Package Dependencies > `https://github.com/brandy2015/XYZPhotoKit.git` > Branch `main` > product `XYZPhotoKit`.
+- Swift package dependency: `.package(url: "https://github.com/brandy2015/XYZPhotoKit.git", branch: "main")`.
 - Target dependency: `.product(name: "XYZPhotoKit", package: "XYZPhotoKit")`.
 - Import: `import XYZPhotoKit`.
 - Do not link the CocoaPods copy of this package or its shared dependencies alongside SPM. Keep application Package.resolved under version control.
-- Actual device, iOS 18 runtime and CocoaPods regression tests are not yet verified. See [SPM support](SPM_SUPPORT.md).
+- The iOS 18 runtime and physical devices have not been verified. See [SPM support](SPM_SUPPORT.md).
 <!-- SPM-SUPPORT-END -->
 
 ## Manifest / 依赖与资源声明
@@ -23,7 +23,7 @@ let package = Package(
     name: "XYZPhotoKit",
     platforms: [.iOS(.v18)],
     products: [.library(name: "XYZPhotoKit", targets: ["XYZPhotoKit"])],
-    dependencies: [.package(url: "https://github.com/brandy2015/XYZPathKit.git", branch: "spm-ios18"), .package(url: "https://github.com/brandy2015/XYZTimeKit.git", branch: "spm-ios18"), .package(url: "https://github.com/tilltue/TLPhotoPicker.git", exact: "2.1.21"), .package(url: "https://github.com/JiongXing/PhotoBrowser.git", exact: "4.1.0"), .package(url: "https://github.com/onevcat/Kingfisher.git", exact: "8.11.0")],
+    dependencies: [.package(url: "https://github.com/brandy2015/XYZPathKit.git", branch: "main"), .package(url: "https://github.com/brandy2015/XYZTimeKit.git", branch: "main"), .package(url: "https://github.com/tilltue/TLPhotoPicker.git", exact: "2.1.21"), .package(url: "https://github.com/JiongXing/PhotoBrowser.git", exact: "4.1.0"), .package(url: "https://github.com/onevcat/Kingfisher.git", exact: "8.11.0")],
     targets: [.target(name: "XYZPhotoKit", dependencies: [.product(name: "XYZPathKit", package: "XYZPathKit"), .product(name: "XYZTimeKit", package: "XYZTimeKit"), .product(name: "TLPhotoPicker", package: "TLPhotoPicker"), .product(name: "JXPhotoBrowser", package: "PhotoBrowser"), .product(name: "Kingfisher", package: "Kingfisher")], path: "XYZPhotoKit/Source", resources: [.process("CustomCameraCell.xib"), .process("CustomCell_Instagram.xib"), .process("ImagePreviewViewController.xib")])],
     swiftLanguageModes: [.v6]
 )
@@ -36,3 +36,7 @@ Run `swift package dump-package` to inspect the manifest. Build an iOS consumer 
 ## Migration / 迁移
 
 Remove overlapping Pods only after mapping the dependency graph; preserve the original lockfile and use a separate migration branch. Do not raise the application deployment target without approval.
+
+## Distribution policy
+
+Only SwiftPM on `main` is maintained. Prior CocoaPods releases and tags are unchanged; [pre-cutover source](https://github.com/brandy2015/XYZPhotoKit/tree/eee2c961b228b2531002aa90befc3c091e5235c5). No CocoaPods release is part of this cutover.
